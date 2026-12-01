@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Salas
 
-## Getting Started
+Aplicación multiempresa para reservar salas de reunión. Cada colaborador gestiona sus reservas. Los administradores crean salas y colaboradores, consultan todas las reservas de su empresa y descargan el reporte mensual.
 
-First, run the development server:
+## Instalación local
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Usa Node.js 22.18 o superior y ejecuta `npm ci`.
+2. En un proyecto Supabase de pruebas, aplica en orden los archivos de [supabase/migrations](supabase/migrations). En una copia con las dos primeras migraciones aplicadas, ejecuta solo `202612010003_users_and_reports.sql`.
+3. Crea `.env.local` con la URL y las claves del proyecto. La clave secreta habilita el ingreso por código para los colaboradores nuevos. Guárdala solo en variables del servidor.
+
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=tu_clave_publicable
+   SUPABASE_SECRET_KEY=tu_clave_secreta
+   ```
+
+4. En Supabase Auth, habilita solo el proveedor de correo y desactiva el registro público. Configura el SMTP para el envío real y usa `{{ .Token }}` en la plantilla **Magic Link** para que el destinatario reciba el código. Usa un proyecto de pruebas controlado, con las cuentas previas revisadas antes de desactivar el registro público. [Plantillas de correo de Supabase](https://supabase.com/docs/guides/auth/auth-email-templates)
+5. Crea dos empresas en `public.companies`. En **Authentication → Users**, crea un administrador y un colaborador con contraseña y correo confirmado para cada empresa. Crea cuatro filas en `public.profiles` con el UUID de Auth en `auth_user_id`, el UUID correspondiente en `company_id`, y los campos `name`, `email`, `area` y `role` (`admin` o `member`). Usa correos distintos y en minúsculas. Crea una sala por empresa desde la aplicación con ambas cuentas administradoras.
+6. Ejecuta `npm run dev` y abre [Salas en localhost](http://localhost:3000).
+
+## Alta y reporte
+
+El alta individual y la carga masiva crean perfiles de colaborador. Quien recibe el alta puede solicitar un código desde **Ingresar con código de correo**. La aplicación prepara su cuenta de Auth al solicitar el primer código y activa el perfil tras verificar el correo. Los cuatro usuarios habilitados en el paso 5 también pueden ingresar con contraseña.
+
+El CSV debe tener las columnas `nombre,correo,área`, con un máximo de 500 usuarios y 256 KB. Admite UTF-8, coma o punto y coma y campos entre comillas. Los errores de validación indican la fila del archivo. Si una fila falla, PostgreSQL conserva el padrón anterior.
+
+```csv
+nombre,correo,área
+Ana Pérez,ana@example.test,Operaciones
+Luis Díaz,luis@example.test,Operaciones
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+El reporte suma los minutos de reservas activas en el mes calendario de Colombia. Una reserva que cruza el límite del mes aporta únicamente la duración dentro del período. El umbral cuenta todos los perfiles de cada área en el padrón actual, incluidos los pendientes de activación. Las áreas con menos de cinco perfiles aparecen juntas bajo **Otras áreas**. La tabla y el CSV usan la misma función SQL.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Modelo de datos
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Tabla | Datos principales |
+| --- | --- |
+| `companies` | Empresa y nombre. |
+| `profiles` | Empresa, identidad de Supabase Auth, correo único, área y rol. El vínculo de Auth se completa tras la activación. |
+| `rooms` | Sala y empresa propietaria. |
+| `reservations` | Empresa, sala, perfil, inicio, fin, estado y fecha de cancelación. |
 
-## Learn More
+## Seguridad y decisiones
 
-To learn more about Next.js, take a look at the following resources:
+- RLS limita las lecturas a la empresa de la sesión. El administrador puede leer sus perfiles y reservas. El colaborador puede leer su propio perfil y sus reservas. Ambos pueden consultar el catálogo de salas de su empresa.
+- Los permisos de escritura permiten al administrador crear salas y a cada usuario crear, editar y cancelar sus propias reservas activas. Las claves foráneas compuestas mantienen sala y perfil dentro de la empresa. Un trigger conserva el horario y registra la fecha de cancelación.
+- PostgreSQL aplica una restricción de exclusión GiST para impedir horarios superpuestos aun bajo concurrencia. El intervalo incluye el inicio y excluye el fin, de modo que dos reservas consecutivas pueden compartir el minuto de transición.
+- La función de altas deduce la empresa del administrador y fija el rol de colaborador. Valida el lote completo dentro de una transacción y devuelve un mensaje genérico si un correo ya está asociado a un perfil. La unicidad global del correo refleja que cada cuenta pertenece a una sola empresa.
+- El reporte usa RLS y comprueba el rol antes de agregar. La descarga exige sesión, comparte el cálculo de la tabla y desactiva el almacenamiento en caché. El CSV escapa los nombres de área y neutraliza valores que una hoja de cálculo podría interpretar como fórmulas.
+- La clave pública y la sesión se usan para las consultas normales. La clave secreta se usa en el servidor para preparar cuentas de Auth sin contraseña y marcarlas con metadatos de administración. Auth exige una identidad confirmada para enviar el código con el registro público deshabilitado. El primer acceso requiere probar la posesión del correo mediante el código.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Con más tiempo, añadiría invitaciones de un solo uso, auditoría de altas, pruebas de navegador para todos los roles y un informe histórico que conserve el área que tenía el usuario al reservar. El reporte actual usa el área y el tamaño del padrón al momento de consultarlo.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Pruebas
 
-## Deploy on Vercel
+```bash
+# Validaciones locales
+npm test
+npm run lint
+npm run build
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Integración con la sala de pruebas
+npm run test:concurrency
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Para concurrencia, agrega `SALAS_TEST_EMAIL`, `SALAS_TEST_PASSWORD` y `SALAS_TEST_ROOM_ID` a `.env.test.local` con una asignación `CLAVE=valor` por línea. Usa una cuenta administradora de prueba y el UUID de una sala de pruebas de su empresa. El script envía dos inserciones autenticadas para el mismo intervalo, comprueba una escritura exitosa y el error `23P01`, verifica una única reserva activa y cancela la reserva de prueba. La cancelación queda en el historial.
+
+- [Aislamiento RLS](supabase/test/rls_isolation.sql) verifica las cuatro cuentas del conjunto de datos original. Ejecútalo con los correos, las empresas y los conteos esperados de ese conjunto.
+- [Usuarios y reportes](supabase/test/users_and_reports.sql) usa datos propios y revierte la transacción. Verifica rechazo del lote inválido, alta válida, activación del perfil, acceso por rol, aislamiento entre empresas, umbral, cancelaciones y corte mensual.
+
+La configuración del correo y la verificación del código de activación requieren un proyecto Supabase con la tercera migración y SMTP configurados. Los datos de acceso se entregan por separado.
