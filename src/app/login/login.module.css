@@ -1,0 +1,239 @@
+.page {
+  /* La paleta clara del diseño solo se aplica a la pantalla de acceso. */
+  --login-accent: #2456c4;
+  --login-ink: #17202e;
+  --login-muted: #536174;
+  --login-border: #cdd5df;
+  --login-surface: #fff;
+  background: #f6f8fa;
+  color: var(--login-ink);
+  color-scheme: light;
+  min-height: 100dvh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px clamp(24px, 4.45vw, 64px);
+  background: var(--login-surface);
+  color: var(--login-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: right;
+}
+
+.wordmark {
+  color: var(--login-accent);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 39px;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+  gap: clamp(32px, 5.56vw, 80px);
+  min-height: 720px;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 64px clamp(24px, 7.78vw, 112px) 48px;
+}
+
+.intro {
+  display: grid;
+  gap: 24px;
+}
+
+.eyebrow {
+  color: var(--login-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.intro h2 {
+  font-size: clamp(32px, 3.06vw, 44px);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.lead,
+.benefits h3 {
+  font-size: 18px;
+  line-height: 27px;
+}
+
+.lead,
+.benefits p,
+.panel > p {
+  color: var(--login-muted);
+}
+
+.benefits {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 12px;
+  background: #edf2ff;
+}
+
+.benefits h3 {
+  font-weight: 600;
+}
+
+.benefits p,
+.panel {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.steps,
+.footer,
+.field p,
+.separator {
+  color: var(--login-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.steps {
+  font-weight: 500;
+}
+
+.steps span {
+  margin-inline: 12px;
+}
+
+.panel,
+.form {
+  display: grid;
+  gap: 20px;
+}
+
+.panel {
+  padding: 32px;
+  border: 1px solid var(--login-border);
+  border-radius: 12px;
+  background: var(--login-surface);
+}
+
+.panel h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 42px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field label {
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--login-border);
+  border-radius: 8px;
+  background: var(--login-surface);
+}
+
+.field input::placeholder {
+  color: var(--login-muted);
+  opacity: 1;
+}
+
+.primary,
+.secondary {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+  line-height: 21px;
+}
+
+.primary {
+  background: var(--login-accent);
+  color: white;
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: #1d469f;
+}
+
+.secondary {
+  border: 1px solid var(--login-border);
+  cursor: pointer;
+}
+
+.secondary:hover {
+  background: #f6f8fa;
+}
+
+.panel :is(input, button, a):focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 3px;
+}
+
+.separator,
+.resend,
+.footer {
+  text-align: center;
+}
+
+.resend {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f2f5f8;
+  color: var(--login-accent);
+  font-weight: 600;
+}
+
+.spam {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.error {
+  color: #a22222;
+}
+
+.footer {
+  padding: 0 24px 24px;
+}
+
+@media (max-width: 900px) {
+  .content {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+    min-height: 650px;
+    align-items: start;
+    padding: 32px 24px 48px;
+  }
+
+  /* Los marcos móviles muestran solamente la marca y el panel de acceso. */
+  .intro,
+  .header p:last-child { display: none; }
+
+  .panel { padding: 24px; }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: 24px;
+  }
+
+  .steps span {
+    margin-inline: 5px;
+  }
+}

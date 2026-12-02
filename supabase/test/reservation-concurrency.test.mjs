@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 
-test('dos solicitudes simultáneas dejan exactamente una reserva activa', async () => {
+test('dos solicitudes simultáneas dejan exactamente una reserva activa', async (testCleanup) => {
   const {
     NEXT_PUBLIC_SUPABASE_URL: url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    SUPABASE_SECRET_KEY: secret,
     SALAS_TEST_EMAIL: email,
     SALAS_TEST_PASSWORD: password,
     SALAS_TEST_ROOM_ID: roomId,
   } = process.env;
-  assert.ok(url && key && email && password && roomId,
+  assert.ok(url && key && secret && email && password && roomId,
     'Configura la conexión en .env.local y las tres variables SALAS_TEST en .env.test.local.');
 
   const supabase = createClient(url, key, {
@@ -19,6 +20,19 @@ test('dos solicitudes simultáneas dejan exactamente una reserva activa', async 
   const login = await supabase.auth.signInWithPassword({ email, password });
   const authFailure = login.error?.code ?? login.error?.name ?? 'sin usuario';
   assert.ok(!login.error && login.data.user, `Falló el inicio de sesión de prueba (${authFailure}).`);
+
+  const claims = await supabase.auth.getClaims();
+  const sessionId = claims.data?.claims.session_id;
+  assert.ok(!claims.error && typeof sessionId === 'string', 'No se pudo identificar la sesión de prueba.');
+  const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const started = await admin.rpc('start_salas_session', {
+    auth_session_id: sessionId, account_id: login.data.user.id,
+  });
+  assert.ok(!started.error && started.data === true, 'No se pudo activar la sesión de prueba.');
+  testCleanup.after(async () => {
+    await supabase.rpc('end_salas_session');
+    await supabase.auth.signOut({ scope: 'local' });
+  });
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')

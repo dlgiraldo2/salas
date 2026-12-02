@@ -5,7 +5,7 @@ Aplicación multiempresa para reservar salas de reunión. Cada colaborador gesti
 ## Instalación local
 
 1. Usa Node.js 22.18 o superior y ejecuta `npm ci`.
-2. En un proyecto Supabase de pruebas, aplica en orden los archivos de [supabase/migrations](supabase/migrations). En una copia con las dos primeras migraciones aplicadas, ejecuta solo `202612010003_users_and_reports.sql`.
+2. En un proyecto Supabase de pruebas, aplica en orden las migraciones pendientes de [supabase/migrations](supabase/migrations). La cuarta incorpora los datos opcionales de sala y los roles del formulario de administración.
 3. Crea `.env.local` con la URL y las claves del proyecto. La clave secreta habilita el ingreso por código para los colaboradores nuevos. Guárdala solo en variables del servidor.
 
    ```dotenv
@@ -20,9 +20,9 @@ Aplicación multiempresa para reservar salas de reunión. Cada colaborador gesti
 
 ## Alta y reporte
 
-El alta individual y la carga masiva crean perfiles de colaborador. Quien recibe el alta puede solicitar un código desde **Ingresar con código de correo**. La aplicación prepara su cuenta de Auth al solicitar el primer código y activa el perfil tras verificar el correo. Los cuatro usuarios habilitados en el paso 5 también pueden ingresar con contraseña.
+El alta individual y la carga masiva crean perfiles de colaborador o administrador dentro de la empresa de la sesión. Quien recibe el alta puede solicitar un código desde **Recibir un código por correo**. La aplicación prepara su cuenta de Auth al solicitar el primer código y activa el perfil tras verificar el correo. Los cuatro usuarios habilitados en el paso 5 también pueden ingresar con contraseña.
 
-El CSV debe tener las columnas `nombre,correo,área`, con un máximo de 500 usuarios y 256 KB. Admite UTF-8, coma o punto y coma y campos entre comillas. Los errores de validación indican la fila del archivo. Si una fila falla, PostgreSQL conserva el padrón anterior.
+El CSV debe tener las columnas `nombre,correo,área`, con un máximo de 500 usuarios y 256 KB. Admite una cuarta columna opcional `rol` con los valores `colaborador` o `administrador`. Si se omite, el rol es colaborador. Admite UTF-8, coma o punto y coma y campos entre comillas. Los errores de validación indican la fila del archivo. Si una fila falla, PostgreSQL conserva el padrón anterior.
 
 ```csv
 nombre,correo,área
@@ -38,15 +38,16 @@ El reporte suma los minutos de reservas activas en el mes calendario de Colombia
 | --- | --- |
 | `companies` | Empresa y nombre. |
 | `profiles` | Empresa, identidad de Supabase Auth, correo único, área y rol. El vínculo de Auth se completa tras la activación. |
-| `rooms` | Sala y empresa propietaria. |
+| `rooms` | Sala y empresa propietaria, con capacidad, ubicación y equipamiento opcionales. |
 | `reservations` | Empresa, sala, perfil, inicio, fin, estado y fecha de cancelación. |
+| `private.salas_sessions` | Identificador de la sesión de Supabase Auth, usuario y fecha de la última actividad. |
 
 ## Seguridad y decisiones
 
 - RLS limita las lecturas a la empresa de la sesión. El administrador puede leer sus perfiles y reservas. El colaborador puede leer su propio perfil y sus reservas. Ambos pueden consultar el catálogo de salas de su empresa.
 - Los permisos de escritura permiten al administrador crear salas y a cada usuario crear, editar y cancelar sus propias reservas activas. Las claves foráneas compuestas mantienen sala y perfil dentro de la empresa. Un trigger conserva el horario y registra la fecha de cancelación.
 - PostgreSQL aplica una restricción de exclusión GiST para impedir horarios superpuestos aun bajo concurrencia. El intervalo incluye el inicio y excluye el fin, de modo que dos reservas consecutivas pueden compartir el minuto de transición.
-- La función de altas deduce la empresa del administrador y fija el rol de colaborador. Valida el lote completo dentro de una transacción y devuelve un mensaje genérico si un correo ya está asociado a un perfil. La unicidad global del correo refleja que cada cuenta pertenece a una sola empresa.
+- La función de altas verifica el rol administrador, deduce su empresa y valida los roles del lote. Valida el lote completo dentro de una transacción y devuelve un mensaje genérico si un correo ya está asociado a un perfil. La unicidad global del correo refleja que cada cuenta pertenece a una sola empresa.
 - El reporte usa RLS y comprueba el rol antes de agregar. La descarga exige sesión, comparte el cálculo de la tabla y desactiva el almacenamiento en caché. El CSV escapa los nombres de área y neutraliza valores que una hoja de cálculo podría interpretar como fórmulas.
 - La clave pública y la sesión se usan para las consultas normales. La clave secreta se usa en el servidor para preparar cuentas de Auth sin contraseña y marcarlas con metadatos de administración. Auth exige una identidad confirmada para enviar el código con el registro público deshabilitado. El primer acceso requiere probar la posesión del correo mediante el código.
 

@@ -1,7 +1,10 @@
+begin;
+
 do $$
 declare
   cuenta record;
   usuario_id uuid;
+  sesion_id uuid;
   empresa_visible text;
   perfiles_visibles integer;
   salas_visibles integer;
@@ -19,7 +22,11 @@ begin
     from auth.users
     where email = cuenta.correo;
 
-    perform set_config('request.jwt.claim.sub', usuario_id::text, true);
+    insert into auth.sessions (id, user_id, created_at, updated_at)
+    values (gen_random_uuid(), usuario_id, now(), now()) returning id into sesion_id;
+    perform public.start_salas_session(sesion_id, usuario_id);
+    perform set_config('request.jwt.claims',
+      jsonb_build_object('sub', usuario_id, 'session_id', sesion_id)::text, true);
     set local role authenticated;
 
     select string_agg(name, ', ' order by name) into empresa_visible
@@ -45,3 +52,5 @@ end
 $$;
 
 select '4 de 4 cuentas pasaron la prueba de aislamiento' as resultado;
+
+rollback;

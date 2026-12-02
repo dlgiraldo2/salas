@@ -1,0 +1,134 @@
+.page {
+  /* Tokens de los marcos autenticados de Salas. */
+  --ink: #17202e;
+  --muted: #536174;
+  --accent: #2456c4;
+  --border: #cdd5df;
+  --soft: #edf2ff;
+  --wash: #f2f5f8;
+  --background: #fff;
+  --foreground: var(--ink);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: #f6f8fa;
+  color: var(--ink);
+  color-scheme: light;
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(120px, 212px) 1fr auto;
+  align-items: start;
+  min-height: 111px;
+  padding: 32px clamp(24px, 4.45vw, 64px);
+  background: white;
+}
+
+.header:has(.identity > p:only-child) { grid-template-columns: 1fr 1fr 1fr; }
+.header > form { justify-self: end; }
+.brand { color: var(--accent); font-size: 26px; font-weight: 700; line-height: 39px; }
+.identity p, .hint, .footer, .badge { color: var(--muted); font-size: 12px; line-height: 18px; }
+.identity p:only-child { font-size: 14px; text-align: center; }
+.identity strong { font-weight: 600; }
+
+.main {
+  display: grid;
+  gap: 28px;
+  align-content: start;
+  flex: 1;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 36px clamp(24px, 4.45vw, 64px) 48px;
+}
+
+.footer { padding: 24px 32px 32px; }
+.main h1 { font-size: 32px; line-height: 1.3; font-weight: 600; }
+.main h2 { font-size: 22px; line-height: 1.4; font-weight: 600; }
+.main h3 { font-size: 18px; line-height: 27px; font-weight: 600; }
+.lead { color: var(--muted); margin-top: 4px; }
+.pageHeading, .cardHeading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.panel { border: 1px solid var(--border); border-radius: 12px; padding: 24px; background: white; }
+.stack { display: grid; gap: 16px; min-width: 0; }
+.section { display: grid; gap: 24px; align-content: start; min-width: 0; }
+.reservationGrid { display: grid; gap: 24px; align-items: start; grid-template-columns: minmax(0, 384px) minmax(0, 1fr); }
+.adminGrid { display: grid; gap: 24px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reportGrid { display: grid; gap: 24px; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); }
+.columns, .adminLinks, .cardActions { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adminLinks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form { display: grid; gap: 20px; min-width: 0; }
+.field { display: grid; gap: 8px; min-width: 0; font-weight: 500; }
+.field .hint { font-weight: 400; }
+
+.field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  background: white;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.button, .primary {
+  display: inline-block;
+  padding: 12px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  line-height: 21px;
+  cursor: pointer;
+}
+
+.primary { background: var(--accent); color: white; border-color: transparent; }
+.button:hover { background: var(--wash); }
+.primary:hover { background: #1d469f; }
+.button:disabled, .primary:disabled { color: var(--muted); background: var(--wash); cursor: default; }
+.page :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.textLink { width: fit-content; color: var(--accent); font-weight: 600; }
+.textLink:hover { text-decoration: underline; }
+.card { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: white; }
+.active { color: var(--accent); font-weight: 600; }
+.cardActions button { cursor: pointer; text-align: left; }
+.notice, .empty, .upload { display: grid; gap: 12px; padding: 24px; border-radius: 12px; background: var(--soft); }
+.empty, .upload { background: var(--wash); }
+.feedback { padding: 12px 16px; border-radius: 8px; background: var(--soft); color: var(--ink); }
+.feedback[role='alert'] { background: #fff0ef; color: #9f2525; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.table th, .table td { padding: 16px; text-align: left; }
+.table thead { background: var(--wash); }
+.table tbody th { font-weight: 400; }
+.table :is(th, td):last-child { text-align: right; }
+.monthFilter { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.monthFilter .field { width: min(100%, 380px); }
+.monthFilter button { margin-top: 30px; min-width: 144px; }
+.report { min-height: 696px; }
+
+@media (max-width: 900px) {
+  .reservationGrid, .reportGrid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .header, .header:has(.identity > p:only-child) { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 24px; }
+  .header[data-compact='true'] { gap: 16px; }
+  .header[data-compact='true'] .identity strong, .editIntro { display: none; }
+  .header button { width: 100%; }
+  .identity p:only-child { text-align: left; }
+  .main { padding: 24px 24px 32px; }
+  .main h1 { font-size: 28px; }
+  .pageHeading, .cardHeading { flex-direction: column; align-items: stretch; }
+  .adminGrid, .adminLinks { grid-template-columns: minmax(0, 1fr); }
+  .monthFilter .field, .monthFilter button { width: 100%; }
+  .monthFilter button { margin-top: 0; }
+  .report { min-height: 0; }
+  .footer { padding: 24px; }
+}

@@ -1,13 +1,9 @@
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseAdminClient } from './admin';
 
 export async function provisionRegisteredEmail(email: string) {
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key) return 'unavailable';
+  const admin = createSupabaseAdminClient();
+  if (!admin) return 'unavailable';
 
-  // El cliente privilegiado se usa solo para preparar una identidad sin contraseña.
-  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const { data, error } = await admin.from('profiles').select('auth_user_id')
     .eq('email', email).maybeSingle();
   if (error) return 'unavailable';

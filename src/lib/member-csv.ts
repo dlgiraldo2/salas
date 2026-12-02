@@ -1,4 +1,4 @@
-export type MemberInput = { name: string; email: string; area: string };
+export type MemberInput = { name: string; email: string; area: string; role?: string };
 export type MemberIssue = { row: number; message: string };
 
 export function parseMemberCsv(text: string) {
@@ -6,13 +6,14 @@ export function parseMemberCsv(text: string) {
   const members: MemberInput[] = [];
   const rowNumbers: number[] = [];
   const issues: MemberIssue[] = [];
-  const header = /^(?:"nombre"|nombre)([,;])(?:"correo"|correo)\1(?:"área"|"area"|área|area)(?:\r\n|\n|$)/iu;
+  const header = /^(?:"nombre"|nombre)([,;])(?:"correo"|correo)\1(?:"área"|"area"|área|area)(\1(?:"rol"|rol))?(?:\r\n|\n|$)/iu;
   const match = header.exec(source);
   if (!match) {
     return { members, rowNumbers, issues: [{ row: 1, message: 'Usa el encabezado nombre,correo,área.' }] };
   }
 
   const separator = match[1];
+  const hasRole = Boolean(match[2]);
   // Una celda entre comillas admite delimitadores, saltos de línea y comillas dobles.
   const cell = new RegExp(`(?:"((?:[^"]|"")*)"|([^"${separator}\\r\\n]*))(${separator}|\\r\\n|\\n|$)`, 'y');
   let offset = match[0].length;
@@ -37,12 +38,12 @@ export function parseMemberCsv(text: string) {
     } while (delimiter === separator);
 
     if (values.length === 1 && values[0] === '') continue;
-    if (values.length !== 3) {
-      issues.push({ row, message: 'Se esperan tres columnas: nombre, correo y área.' });
+    if (values.length !== (hasRole ? 4 : 3)) {
+      issues.push({ row, message: 'La fila debe tener las mismas columnas que el encabezado.' });
       continue;
     }
-    const [name, email, area] = values;
-    members.push({ name, email, area });
+    const [name, email, area, role] = values;
+    members.push({ name, email, area, ...(hasRole && { role }) });
     rowNumbers.push(row);
   }
 

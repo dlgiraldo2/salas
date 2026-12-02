@@ -25,6 +25,13 @@ test('rechaza comillas abiertas y CSV sin usuarios', () => {
   assert.equal(parseMemberCsv('nombre,correo,área\n').issues[0].row, 1);
 });
 
+test('admite una columna de rol opcional sin desplazar los números de fila', () => {
+  const parsed = parseMemberCsv('nombre;correo;área;rol\nAna;ana@example.test;TI;administrador\nLuis;luis@example.test;TI\n');
+  assert.deepEqual(parsed.members, [{ name: 'Ana', email: 'ana@example.test', area: 'TI', role: 'administrador' }]);
+  assert.deepEqual(parsed.rowNumbers, [2]);
+  assert.equal(parsed.issues[0].row, 3);
+});
+
 test('valida meses y neutraliza fórmulas al exportar nombres de área', () => {
   assert.equal(isReportMonth('2026-12'), true);
   assert.equal(isReportMonth('2026-13'), false);

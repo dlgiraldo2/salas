@@ -1,10 +1,25 @@
 import { isReportMonth, occupancyCsv, type OccupancyRow } from '@/lib/occupancy';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getSalasSession } from '@/lib/supabase/session';
 
 export async function GET(request: Request) {
-  const supabase = await createSupabaseServerClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims?.sub) return new Response('Inicia sesión.', { status: 401 });
+const session = await getSalasSession();
+
+if (session.status === 'unavailable') {
+  return new Response('No se pudo validar la sesión.', { status: 503 });
+}
+
+if (session.status !== 'active') {
+  const message = session.status === 'expired'
+    ? 'Tu sesión venció. Inicia sesión de nuevo.'
+    : 'Inicia sesión.';
+
+  return new Response(message, {
+    status: 401,
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
+}
+
+const { supabase } = session;
 
   const month = new URL(request.url).searchParams.get('month');
   if (!isReportMonth(month)) return new Response('Mes inválido.', { status: 400 });

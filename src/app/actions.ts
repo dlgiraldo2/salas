@@ -1,15 +1,14 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getSalasSession, sessionLoginPath } from '@/lib/supabase/session';
 import { parseMemberCsv, type MemberInput, type MemberIssue } from '@/lib/member-csv';
 
 async function getAccount() {
-  const supabase = await createSupabaseServerClient();
-  const { data: auth, error } = await supabase.auth.getClaims();
-  const userId = auth?.claims?.sub;
+  const session = await getSalasSession();
+  if (session.status !== 'active') redirect(sessionLoginPath(session.status));
 
-  if (error || !userId) redirect('/login');
+  const { supabase, userId } = session;
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -41,19 +40,28 @@ export async function saveReservation(formData: FormData) {
   const { supabase, profile } = await getAccount();
   const id = formData.get('reservationId');
   const roomId = formData.get('roomId');
-  const startsAt = parseBogotaTime(formData.get('startsAt'));
-  const endsAt = parseBogotaTime(formData.get('endsAt'));
+  const date = formData.get('date');
+  const startsAt = parseBogotaTime(date === null ? formData.get('startsAt') : `${date}T${formData.get('startTime')}`);
+  const endsAt = parseBogotaTime(date === null ? formData.get('endsAt') : `${formData.get('endDate') ?? date}T${formData.get('endTime')}`);
+  const destination = formData.get('returnToAdmin') === '1' && profile.role === 'admin' ? '/admin' : '/';
+  const respond = (result: string) => {
+    const params = new URLSearchParams({ result });
+    if (destination === '/' && typeof id === 'string' && /^[\da-f-]{36}$/i.test(id) && result !== 'updated') {
+      params.set('edit', id);
+    }
+    redirect(`${destination}?${params}#reservation-feedback`);
+  };
 
   if (typeof roomId !== 'string' || !roomId) {
-    redirect('/?result=missing-room#reservation-feedback');
+    return respond('missing-room');
   }
 
   if (!startsAt || !endsAt) {
-    redirect('/?result=invalid-dates#reservation-feedback');
+    return respond('invalid-dates');
   }
 
   if (endsAt <= startsAt) {
-    redirect('/?result=invalid-range#reservation-feedback');
+    return respond('invalid-range');
   }
 
   const schedule = { room_id: roomId, starts_at: startsAt, ends_at: endsAt };
@@ -74,10 +82,10 @@ export async function saveReservation(formData: FormData) {
         .single();
 
   // La restricción de exclusión decide el resultado incluso bajo concurrencia.
-  if (error?.code === '23P01') redirect('/?result=conflict#reservation-feedback');
-  if (error || !data) redirect('/?result=error');
+  if (error?.code === '23P01') return respond('conflict');
+  if (error || !data) return respond('error');
 
-  redirect(editing ? '/?result=updated' : '/?result=created');
+  return respond(editing ? 'updated' : 'created');
 }
 
 export async function cancelReservation(formData: FormData) {
@@ -102,17 +110,28 @@ export async function createRoom(formData: FormData) {
   const { supabase, profile } = await getAccount();
   const value = formData.get('name');
   const name = typeof value === 'string' ? value.trim() : '';
+  const rawCapacity = String(formData.get('capacity') ?? '').trim();
+  const capacity = rawCapacity ? Number(rawCapacity) : null;
+  const location = String(formData.get('location') ?? '').trim();
+  const equipment = String(formData.get('equipment') ?? '').trim();
 
-  if (profile.role !== 'admin' || !name || name.length > 100) {
-    redirect('/?result=error');
+  if (profile.role !== 'admin') redirect('/');
+  if (!name || name.length > 100 || location.length > 200 || equipment.length > 300 ||
+    (capacity !== null && (!/^\d+$/.test(rawCapacity) || !Number.isInteger(capacity) || capacity < 1 || capacity > 10000))) {
+    redirect('/admin?result=error#reservation-feedback');
   }
 
   const { error } = await supabase
     .from('rooms')
-    .insert({ company_id: profile.company_id, name });
+    .insert({
+      company_id: profile.company_id, name,
+      ...(capacity !== null && { capacity }),
+      ...(location && { location }),
+      ...(equipment && { equipment }),
+    });
 
-  if (error) redirect('/?result=error');
-  redirect('/?result=room');
+  if (error) redirect('/admin?result=error#reservation-feedback');
+  redirect('/admin?result=room#reservation-feedback');
 }
 
 type MemberState = { message?: string; issues?: MemberIssue[] };
@@ -136,6 +155,7 @@ export async function registerMembers(_previous: MemberState, formData: FormData
       name: String(formData.get('name') ?? ''),
       email: String(formData.get('email') ?? ''),
       area: String(formData.get('area') ?? ''),
+      role: String(formData.get('role') ?? 'member'),
     }];
     rowNumbers = [1];
   }
