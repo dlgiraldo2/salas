@@ -17,6 +17,8 @@ Aplicación multiempresa para reservar salas de reunión. Cada colaborador gesti
 4. En Supabase Auth, habilita solo el proveedor de correo y desactiva el registro público. Configura el SMTP para el envío real y usa `{{ .Token }}` en la plantilla **Magic Link** para que el destinatario reciba el código. Usa un proyecto de pruebas controlado, con las cuentas previas revisadas antes de desactivar el registro público. [Plantillas de correo de Supabase](https://supabase.com/docs/guides/auth/auth-email-templates)
 5. Crea dos empresas en `public.companies`. En **Authentication → Users**, crea un administrador y un colaborador con contraseña y correo confirmado para cada empresa. Crea cuatro filas en `public.profiles` con el UUID de Auth en `auth_user_id`, el UUID correspondiente en `company_id`, y los campos `name`, `email`, `area` y `role` (`admin` o `member`). Usa correos distintos y en minúsculas. Crea una sala por empresa desde la aplicación con ambas cuentas administradoras.
 6. Ejecuta `npm run dev` y abre [Salas en localhost](http://localhost:3000).
+7. La quinta migración aplica el vencimiento por inactividad y exige volver a iniciar sesión a quienes tenían una sesión abierta antes del cambio.
+8. SUPABASE_SECRET_KEY se usa en el servidor para registrar sesiones de Salas y preparar el ingreso por código de los nuevos usuarios.
 
 ## Alta y reporte
 
@@ -50,8 +52,8 @@ El reporte suma los minutos de reservas activas en el mes calendario de Colombia
 - La función de altas verifica el rol administrador, deduce su empresa y valida los roles del lote. Valida el lote completo dentro de una transacción y devuelve un mensaje genérico si un correo ya está asociado a un perfil. La unicidad global del correo refleja que cada cuenta pertenece a una sola empresa.
 - El reporte usa RLS y comprueba el rol antes de agregar. La descarga exige sesión, comparte el cálculo de la tabla y desactiva el almacenamiento en caché. El CSV escapa los nombres de área y neutraliza valores que una hoja de cálculo podría interpretar como fórmulas.
 - La clave pública y la sesión se usan para las consultas normales. La clave secreta se usa en el servidor para preparar cuentas de Auth sin contraseña y marcarlas con metadatos de administración. Auth exige una identidad confirmada para enviar el código con el registro público deshabilitado. El primer acceso requiere probar la posesión del correo mediante el código.
+- Salas exige volver a iniciar sesión después de 30 minutos sin consultas ni acciones protegidas. PostgreSQL comprueba el vencimiento para impedir que una sesión inactiva siga consultando o modificando datos. La renovación automática del token no cuenta como actividad.
 
-Con más tiempo, añadiría invitaciones de un solo uso, auditoría de altas, pruebas de navegador para todos los roles y un informe histórico que conserve el área que tenía el usuario al reservar. El reporte actual usa el área y el tamaño del padrón al momento de consultarlo.
 
 ## Pruebas
 
