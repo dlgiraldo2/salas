@@ -54,6 +54,11 @@ El reporte suma los minutos de reservas activas en el mes calendario de Colombia
 - La clave pública y la sesión se usan para las consultas normales. La clave secreta se usa en el servidor para preparar cuentas de Auth sin contraseña y marcarlas con metadatos de administración. Auth exige una identidad confirmada para enviar el código con el registro público deshabilitado. El primer acceso requiere probar la posesión del correo mediante el código.
 - Salas exige volver a iniciar sesión después de 30 minutos sin consultas ni acciones protegidas. PostgreSQL comprueba el vencimiento para impedir que una sesión inactiva siga consultando o modificando datos. La renovación automática del token no cuenta como actividad.
 
+## Qué haría distinto con más tiempo
+
+Automatizaría las pruebas en el navegador con cuentas de administrador y colaborador de dos empresas. Así podría verificar en cada cambio que los usuarios solo acceden a los datos de su empresa y que los flujos de reserva, carga CSV y descarga del reporte siguen funcionando.
+
+También guardaría el área del usuario al momento de crear la reserva. Actualmente, el reporte mensual usa el área que figura en su perfil al consultarlo. Con ese cambio, una reasignación de área no modificaría los reportes de meses anteriores.
 
 ## Pruebas
 
